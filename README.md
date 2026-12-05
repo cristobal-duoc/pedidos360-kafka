@@ -73,8 +73,9 @@ Además, el rol no basta: un solicitante solo ve, edita y borra **sus** solicitu
 
 ```
 .github/workflows/   frontend_compile · frontend_deploy · backend_compile · backend_deploy
-backend/             Spring Boot (Java 21, Maven) + Dockerfile · publica los eventos en RabbitMQ
-notificaciones/      microservicio consumidor: avisos, comprobantes y auditoría, con sus DLQ
+backend/             Spring Boot (Java 21, Maven) + Dockerfile · publica los eventos en RabbitMQ y Kafka
+notificaciones/      microservicio consumidor: avisos, comprobantes y auditoría por RabbitMQ (con sus DLQ) y avisos por Kafka
+auditoria/           microservicio consumidor de Kafka: registra todos los eventos (grupo auditoria-solicitudes)
 rabbit-admin/        microservicio administrador: API REST /api/rabbitmq (colas, exchanges, bindings)
 rabbitmq-cluster/    docker-compose del cluster de RabbitMQ (3 nodos, colas quorum)
 kafka-cluster/       docker-compose de Kafka: 3 Zookeeper, 3 brokers y Kafka UI
@@ -113,7 +114,7 @@ Keycloak reemplaza a Cognito (mismos claims: `cognito:groups`, `client_id` y los
 scopes `solicitudes/*`) y Postgres a RDS.
 
 En Windows, con Docker Desktop abierto: doble clic en `local/demo-iniciar.cmd`.
-Levanta todo en orden, abre cada microservicio en su ventana y avisa con LISTO.
+Levanta todo en orden, abre cada microservicio en su pestaña de la terminal (sus logs en vivo) y avisa con LISTO.
 Para apagar: `local/demo-apagar.cmd`.
 
 A mano, cada linea en su propia terminal:
@@ -124,6 +125,7 @@ cd kafka-cluster && docker compose up -d         # Kafka :9092-9094 y Kafka UI :
 cd rabbitmq-cluster && docker compose up -d --wait
 cd backend && COGNITO_ISSUER_URI=http://localhost:8180/realms/pedidos360 COGNITO_CLIENT_ID=pedidos360-front mvn spring-boot:run
 cd notificaciones && ./mvnw spring-boot:run
+cd auditoria && ./mvnw spring-boot:run
 cd kafka-admin && COGNITO_ISSUER_URI=http://localhost:8180/realms/pedidos360 COGNITO_CLIENT_ID=pedidos360-front ./mvnw spring-boot:run
 cd frontend && npm install && npm run dev:local  # http://localhost:5173
 ```

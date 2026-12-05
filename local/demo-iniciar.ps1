@@ -20,7 +20,7 @@ function Esperar($nombre, [scriptblock]$listo, $segundos = 240) {
     exit 1
 }
 
-# Abre un comando en su propia ventana, con titulo, para poder mostrar sus logs en vivo.
+# Abre un comando en su propia pestana (o ventana) de la terminal, con titulo, para mostrar sus logs en vivo.
 function Ventana($titulo, $carpeta, $comando) {
     Start-Process cmd.exe -WorkingDirectory (Join-Path $raiz $carpeta) -ArgumentList '/k', "title Demo - $titulo&& $comando"
 }
@@ -46,6 +46,7 @@ Paso 'Compilando los microservicios (solo si falta)'
 $jars = [ordered]@{
     'backend'        = 'backend\target\pedidos360-0.0.1-SNAPSHOT.jar'
     'notificaciones' = 'notificaciones\target\notificaciones-0.0.1-SNAPSHOT.jar'
+    'auditoria'      = 'auditoria\target\auditoria-0.0.1-SNAPSHOT.jar'
     'kafka-admin'    = 'kafka-admin\target\kafka-admin-0.0.1-SNAPSHOT.jar'
 }
 foreach ($modulo in $jars.Keys) {
@@ -55,11 +56,12 @@ foreach ($modulo in $jars.Keys) {
     }
 }
 
-Paso 'Abriendo los microservicios, cada uno en su ventana'
+Paso 'Abriendo los microservicios, cada uno en su pestana de la terminal'
 # En local el IDaaS es Keycloak: el backend y el kafka-admin validan sus JWT.
 $idaas = 'set COGNITO_ISSUER_URI=http://localhost:8180/realms/pedidos360&& set COGNITO_CLIENT_ID=pedidos360-front&& '
 Ventana 'Backend' 'backend' ($idaas + 'java -jar target\pedidos360-0.0.1-SNAPSHOT.jar')
 Ventana 'Notificaciones' 'notificaciones' 'java -jar target\notificaciones-0.0.1-SNAPSHOT.jar'
+Ventana 'Auditoria' 'auditoria' 'java -jar target\auditoria-0.0.1-SNAPSHOT.jar'
 Ventana 'Kafka-admin' 'kafka-admin' ($idaas + 'java -jar target\kafka-admin-0.0.1-SNAPSHOT.jar')
 Ventana 'Front' 'frontend' '(if not exist node_modules npm install) && npm run dev:local'
 
@@ -68,6 +70,9 @@ Esperar 'Kafka-admin' { (Http 'http://localhost:8098/api/kafka/topics') -eq 401 
 Esperar 'Front' { (Http 'http://localhost:5173') -eq 200 }
 Esperar 'Notificaciones (consumidores de Kafka)' {
     @(docker exec kafka-1 kafka-consumer-groups --bootstrap-server kafka-1:29092 --describe --group notificaciones-aprobador 2>$null | Select-String 'consumer-').Count -ge 3
+}
+Esperar 'Auditoria (consumidores de Kafka)' {
+    @(docker exec kafka-1 kafka-consumer-groups --bootstrap-server kafka-1:29092 --describe --group auditoria-solicitudes 2>$null | Select-String 'consumer-').Count -ge 3
 }
 
 Paso 'Abriendo las paginas en el navegador'

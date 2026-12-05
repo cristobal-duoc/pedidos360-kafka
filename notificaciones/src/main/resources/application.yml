@@ -33,17 +33,16 @@ spring:
       # Tres consumidores por grupo, uno por particion: la carga se reparte entre ellos.
       concurrency: 3
 
-# ---------- Kafka: topicos y consumer groups ----------
+# ---------- Kafka: topico y consumer group ----------
 # Los lee KafkaEventosProperties. Ninguna clase escribe un nombre a mano.
 kafka-eventos:
   topicos:
     creadas: pedidos360.solicitudes.creadas
-    resueltas: pedidos360.solicitudes.resueltas
-  # Un grupo por responsabilidad: cada grupo recibe TODOS los eventos de sus topicos,
-  # y dentro de cada grupo las particiones se reparten entre sus consumidores.
+  # Un grupo por responsabilidad, cada uno en su microservicio: este avisa al aprobador
+  # y auditoria-solicitudes (microservicio auditoria) registra todo. Cada grupo recibe
+  # TODOS los eventos, y dentro del grupo las particiones se reparten entre sus consumidores.
   grupos:
     notificaciones: notificaciones-aprobador   # avisar al aprobador (lee creadas)
-    auditoria: auditoria-solicitudes           # registrar todo (lee creadas y resueltas)
 
 # ---------- Mensajeria: TODOS los nombres en un solo lugar ----------
 # Los lee MensajeriaProperties. Ninguna clase escribe un nombre a mano.

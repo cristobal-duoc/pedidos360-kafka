@@ -1,7 +1,7 @@
-package com.dsy1107.notificaciones.auditoria;
+package com.dsy1107.auditoria.registro;
 
-import com.dsy1107.notificaciones.comun.LectorEventos;
-import com.dsy1107.notificaciones.comun.SolicitudEvento;
+import com.dsy1107.auditoria.comun.LectorEventos;
+import com.dsy1107.auditoria.comun.SolicitudEvento;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,9 +9,9 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 // Consumidor Kafka de los DOS topicos (creadas y resueltas), en el grupo
-// auditoria-solicitudes. Al ser otro grupo, recibe tambien las creadas que ya
-// recibio notificaciones-aprobador: cada grupo lleva sus propios offsets.
-// Solo lee el evento y se lo pasa al negocio (AuditoriaService).
+// auditoria-solicitudes. Vive en su propio microservicio: recibe tambien las
+// creadas que ya recibio el grupo de notificaciones, porque cada grupo lleva sus
+// propios offsets. Solo lee el evento y se lo pasa al negocio (AuditoriaService).
 @Component
 public class AuditoriaKafkaListener {
 
@@ -27,7 +27,7 @@ public class AuditoriaKafkaListener {
 
     @KafkaListener(
             topics = {"${kafka-eventos.topicos.creadas}", "${kafka-eventos.topicos.resueltas}"},
-            groupId = "${kafka-eventos.grupos.auditoria}")
+            groupId = "${kafka-eventos.grupo}")
     public void recibir(ConsumerRecord<String, byte[]> registro) {
         log.info("[KAFKA] {} | particion {} offset {} | clave {}",
                 registro.topic(), registro.partition(), registro.offset(), registro.key());
