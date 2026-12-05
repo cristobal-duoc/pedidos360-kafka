@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 //   GET    /api/kafka/topics/{nombre}                     particiones, replicas, config 200 | 404
 //   POST   /api/kafka/topics                              crea un topico               201 | 400 | 409
 //   PUT    /api/kafka/topics/{nombre}/configuraciones     cambia su configuracion      200 | 400 | 404
+//   DELETE /api/kafka/topics/{nombre}/configuraciones/{clave}  quita una configuracion 200 | 404
 //   PUT    /api/kafka/topics/{nombre}/particiones         aumenta sus particiones      200 | 400 | 404
 //   DELETE /api/kafka/topics/{nombre}                     lo elimina                   204 | 404
 //   GET    /api/kafka/consumer-groups                     lista los consumer groups    200
@@ -61,6 +62,14 @@ public class KafkaAdminController {
             @PathVariable @Pattern(regexp = Peticiones.PATRON_NOMBRE, message = Peticiones.MENSAJE_NOMBRE) String nombre,
             @Valid @RequestBody Peticiones.CambiarConfiguraciones pedido) {
         return servicio.cambiarConfiguraciones(nombre, pedido.configuraciones());
+    }
+
+    // Quita una configuracion del topico (p. ej. retention.ms): vuelve al valor del broker.
+    @DeleteMapping("/topics/{nombre}/configuraciones/{clave}")
+    public Map<String, String> eliminarConfiguracion(
+            @PathVariable @Pattern(regexp = Peticiones.PATRON_NOMBRE, message = Peticiones.MENSAJE_NOMBRE) String nombre,
+            @PathVariable @Pattern(regexp = "^[a-z0-9.]{1,100}$", message = "nombre de configuracion invalido") String clave) {
+        return servicio.eliminarConfiguracion(nombre, clave);
     }
 
     @PutMapping("/topics/{nombre}/particiones")

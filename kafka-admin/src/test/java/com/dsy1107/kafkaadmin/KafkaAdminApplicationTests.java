@@ -114,6 +114,23 @@ class KafkaAdminApplicationTests {
     }
 
     @Test
+    void eliminaConfiguracion_200() throws Exception {
+        when(servicio.eliminarConfiguracion("demo.topico", "retention.ms"))
+            .thenReturn(Map.of("cleanup.policy", "delete"));
+        mvc.perform(delete("/api/kafka/topics/demo.topico/configuraciones/retention.ms").with(como("aprobadores")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$['cleanup.policy']").value("delete"))
+            .andExpect(jsonPath("$['retention.ms']").doesNotExist());
+    }
+
+    @Test
+    void solicitanteNoEliminaConfiguracion_403() throws Exception {
+        mvc.perform(delete("/api/kafka/topics/demo.topico/configuraciones/retention.ms").with(como("solicitantes")))
+            .andExpect(status().isForbidden());
+        verify(servicio, never()).eliminarConfiguracion(any(), any());
+    }
+
+    @Test
     void eliminaTopicoInexistente_404() throws Exception {
         doThrow(new ErrorKafka(HttpStatus.NOT_FOUND, "El topico no existe")).when(servicio).eliminarTopico("nada");
         mvc.perform(delete("/api/kafka/topics/nada").with(como("aprobadores")))

@@ -99,6 +99,20 @@ public class KafkaAdminService {
         return configuracionesPropias(nombre);
     }
 
+    // Quita una configuracion propia del topico: vuelve al valor por defecto del broker.
+    public Map<String, String> eliminarConfiguracion(String nombre, String clave) {
+        Map<String, String> actuales = configuracionesPropias(nombre); // 404 si el topico no existe
+        if (!actuales.containsKey(clave)) {
+            throw new ErrorKafka(HttpStatus.NOT_FOUND,
+                "El topico no tiene la configuracion '" + clave + "' (usa el valor por defecto del broker)");
+        }
+        ConfigResource recurso = new ConfigResource(ConfigResource.Type.TOPIC, nombre);
+        AlterConfigOp quitar = new AlterConfigOp(new ConfigEntry(clave, null), AlterConfigOp.OpType.DELETE);
+        esperar(admin.incrementalAlterConfigs(Map.of(recurso, List.of(quitar))).all());
+        log.info("Configuracion eliminada en {}: {}", nombre, clave);
+        return configuracionesPropias(nombre);
+    }
+
     public void aumentarParticiones(String nombre, int particiones) {
         esperar(admin.createPartitions(Map.of(nombre, NewPartitions.increaseTo(particiones))).all());
         log.info("Particiones de {} aumentadas a {}", nombre, particiones);
