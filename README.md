@@ -110,7 +110,13 @@ la imagen, que ya está en ECR.
 ### Todo en el PC, sin AWS
 
 Keycloak reemplaza a Cognito (mismos claims: `cognito:groups`, `client_id` y los
-scopes `solicitudes/*`) y Postgres a RDS. Cada linea en su propia terminal:
+scopes `solicitudes/*`) y Postgres a RDS.
+
+En Windows, con Docker Desktop abierto: doble clic en `local/demo-iniciar.cmd`.
+Levanta todo en orden, abre cada microservicio en su ventana y avisa con LISTO.
+Para apagar: `local/demo-apagar.cmd`.
+
+A mano, cada linea en su propia terminal:
 
 ```bash
 cd local && docker compose up -d                 # Keycloak :8180 y Postgres :5432
